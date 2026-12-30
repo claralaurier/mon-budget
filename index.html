@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mon budget</title>
-<meta name="claude:search" content="Application de budget personnel en français, pensée pour iPhone. On y prépare chaque mois ses dépenses et son épargne, on note ce qui est dépensé, et on met de l'argent de côté virtuellement pour les factures à venir. Fond bleu nuit, grand montant restant, barre de répartition du salaire. Autres noms : budget tracker, suivi de dépenses, enveloppes budgétaires.">
+<meta name="claude:search" content="Application de budget personnel en français, pensée pour iPhone. On y prépare chaque mois ses dépenses et son épargne, on note ce qui est dépensé, et on affecte une partie du salaire à des enveloppes pour les factures à venir. Fond bleu nuit, grand montant restant, barre de répartition du salaire. Autres noms : budget tracker, suivi de dépenses, enveloppes budgétaires.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--pwa-->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
@@ -119,9 +119,18 @@ function check(d){
   if(!d||d.app!=='mon-budget')bad();
   const months={};
   for(const [m,x] of Object.entries(d.months||{}))months[mo(m)]={income:n(x.income),lines:arr(x.lines).map(l=>({id:s(l.id),name:s(l.name),kind:k(l.kind),plan:n(l.plan),ops:arr(l.ops||[]).map(o=>({id:s(o.id),amount:n(o.amount),date:s(o.date),note:String(o.note||'')}))}))};
-  return {app:'mon-budget',v:1,salary:n(d.salary),pct:n(d.pct),saved:d.saved?String(d.saved):'',months,
-    usual:arr(d.usual||[]).map(u=>({id:s(u.id),name:s(u.name),kind:k(u.kind),plan:n(u.plan),every:Math.max(1,Math.round(n(u.every||1))),start:u.start?mo(u.start):''})),
-    bills:arr(d.bills||[]).map(b=>({id:s(b.id),name:s(b.name),month:mo(b.month),est:n(b.est),paid:b.paid==null?null:n(b.paid),allocs:arr(b.allocs||[]).map(a=>({id:s(a.id),amount:n(a.amount),from:a.from==='reserve'?a.from:mo(a.from)}))}))};
+  const bill=b=>({id:s(b.id),month:mo(b.month),est:n(b.est),paid:b.paid==null?null:n(b.paid)});
+  const dep=a=>({id:s(a.id),amount:n(a.amount),from:a.from==='reserve'?a.from:mo(a.from)});
+  let envs;
+  if(d.envs)envs=arr(d.envs).map(e=>({id:s(e.id),name:s(e.name),deps:arr(e.deps||[]).map(dep),bills:arr(e.bills||[]).map(bill)}));
+  else{ // Ancienne version : les factures du même nom deviennent une seule enveloppe.
+    const by=new Map();
+    for(const b of arr(d.bills||[])){const k=s(b.name).trim();if(!by.has(k))by.set(k,{id:'e-'+s(b.id),name:k,deps:[],bills:[]});
+      by.get(k).bills.push(bill(b));by.get(k).deps.push(...arr(b.allocs||[]).map(dep))}
+    envs=[...by.values()];
+  }
+  return {app:'mon-budget',v:2,salary:n(d.salary),pct:n(d.pct),saved:d.saved?String(d.saved):'',months,envs,
+    usual:arr(d.usual||[]).map(u=>({id:s(u.id),name:s(u.name),kind:k(u.kind),plan:n(u.plan),every:Math.max(1,Math.round(n(u.every||1))),start:u.start?mo(u.start):''}))};
 }
 function store(){try{S?localStorage.setItem(KEY,JSON.stringify(S)):localStorage.removeItem(KEY);return true}catch{return false}}
 function commit(fn,msg){prev=JSON.stringify(S);fn();const ok=store();draw();toast(ok?msg:'Enregistrement impossible sur cet appareil',ok)}
@@ -130,17 +139,22 @@ function toast(t,undo){clearTimeout(timer);if(!t){$('toast').hidden=true;return}
 
 const spent=l=>sum(l.ops.map(o=>o.amount));
 const eff=l=>Math.max(l.plan,spent(l));
-const got=b=>sum(b.allocs.map(a=>a.amount));
 const cost=b=>b.paid??b.est;
-const rest=b=>r2(Math.max(0,cost(b)-got(b)));
+const byM=(a,b)=>a.month<b.month?-1:a.month>b.month?1:0;
+// Une enveloppe est un pot commun : son contenu sert ses factures dans l'ordre des mois.
+const depTo=(e,m)=>sum(e.deps.filter(d=>d.from==='reserve'||d.from<=m).map(d=>d.amount));
+function cover(e){let used=0;const r={};for(const b of [...e.bills].sort(byM)){const before=used,c=r2(Math.min(Math.max(0,depTo(e,b.month)-used),cost(b)));used=r2(used+c);r[b.id]={c,before}}return r}
+const ready=(e,b,m)=>r2(Math.min(Math.max(0,depTo(e,m<b.month?m:b.month)-cover(e)[b.id].before),cost(b)));
+const inside=(e,m=nowM())=>{const c=cover(e);return Math.max(0,r2(depTo(e,m)-sum(e.bills.filter(b=>b.paid!=null).map(b=>c[b.id].c))))};
+const nextBill=(e,m)=>e.bills.filter(b=>b.paid==null&&b.month>m).sort(byM)[0];
+const putIn=(e,m)=>sum(e.deps.filter(d=>d.from===m).map(d=>d.amount));
 function calc(m){
   const M=S.months[m],k=x=>sum(M.lines.filter(l=>l.kind===x).map(eff));
-  const due=S.bills.filter(b=>b.month===m);
-  const c={inc:M.income,fixe:k('fixe'),vie:k('vie'),epargne:k('epargne'),due,fact:sum(due.map(rest)),
-    cote:sum(S.bills.flatMap(b=>b.allocs).filter(a=>a.from===m).map(a=>a.amount))};
+  const due=S.envs.flatMap(e=>{const v=cover(e);return e.bills.filter(b=>b.month===m).map(b=>({e,b,cov:v[b.id].c,rest:r2(cost(b)-v[b.id].c)}))});
+  const c={inc:M.income,fixe:k('fixe'),vie:k('vie'),epargne:k('epargne'),due,fact:sum(due.map(d=>d.rest)),
+    cote:sum(S.envs.map(e=>putIn(e,m)))};
   c.left=r2(c.inc-c.fixe-c.vie-c.epargne-c.fact-c.cote);return c;
 }
-const openBills=()=>S.bills.filter(b=>b.paid==null).sort((a,b)=>a.month<b.month?-1:1);
 
 /* ---------- Vues ---------- */
 const V={
@@ -148,20 +162,22 @@ mois(){
   const m=ui.m,M=S.months[m];
   let h=`<div class="nav"><button data-a="go" data-v="-1" aria-label="Mois précédent">‹</button><h1>${cap(mName(m))}</h1><button data-a="go" data-v="1" aria-label="Mois suivant">›</button></div>`;
   if(!M){
-    const p=S.months[shift(m,-1)],due=S.bills.filter(b=>b.month===m);
-    return h+`<p class="big">À préparer</p><p class="soft">Ce mois n’a pas encore de budget. ${due.length?'Factures attendues : '+due.map(b=>esc(b.name)+' '+eur(cost(b))).join(', ')+'.':''}</p>
+    const p=S.months[shift(m,-1)],due=S.envs.flatMap(e=>e.bills.filter(b=>b.month===m).map(b=>[e,b]));
+    return h+`<p class="big">À préparer</p><p class="soft">Ce mois n’a pas encore de budget. ${due.length?'Factures attendues : '+due.map(([e,b])=>esc(e.name)+' '+eur(cost(b))).join(', ')+'.':''}</p>
     <div class="btns"><button class="go" data-a="mk" data-v="usual">Partir de mes dépenses habituelles</button>${p?'<button data-a="mk" data-v="copy">Copier '+mName(shift(m,-1))+'</button>':''}<button data-a="mk" data-v="empty">Commencer vide</button></div>`;
   }
-  const c=calc(m),parts=[['Charges fixes',c.fixe,'--c-fixe'],['Vie courante',c.vie,'--c-vie'],['Factures',c.fact,'--c-fact'],['Mis de côté',c.cote,'--c-cote'],['Épargne',c.epargne,'--c-ep']].filter(p=>p[1]>0);
+  const c=calc(m),parts=[['Charges fixes',c.fixe,'--c-fixe'],['Vie courante',c.vie,'--c-vie'],['Factures',c.fact,'--c-fact'],['Enveloppes',c.cote,'--c-cote'],['Épargne',c.epargne,'--c-ep']].filter(p=>p[1]>0);
   const tot=Math.max(c.inc,c.inc-c.left)||1;
   h+=`<div class="big ${c.left<0?'neg':''}">${eur(c.left)}</div>
   <p class="soft">${c.left<0?'Il manque cette somme pour couvrir tout ce qui est prévu.':'Reste théorique, une fois tout ce qui est prévu payé.'}</p>
   <button class="txt" data-a="income">Revenu du mois : ${eur(c.inc)}. Modifier</button>
   <div class="bar" role="img" aria-label="Répartition du revenu">${parts.map(p=>`<i style="width:${p[1]/tot*100}%;background:var(${p[2]})"></i>`).join('')}</div>
   <ul class="key">${parts.map(p=>`<li><i style="background:var(${p[2]})"></i>${p[0]}<b>${eur(p[1])}</b></li>`).join('')}</ul>`;
-  const nx=openBills().find(b=>b.month>m&&rest(b)>0);
-  if(nx&&c.left>0)h+=`<div class="tip">${esc(nx.name)}, ${mName(nx.month)} : il reste ${eur(rest(nx))} à financer. Vous pouvez y affecter une partie des ${eur(c.left)} de ce mois, si vous le souhaitez.<div class="btns"><button class="go" data-a="fund" data-v="${esc(nx.id)}">Affecter une somme</button></div></div>`;
-  if(c.due.length)h+=`<h2>Factures du mois <span>${eur(c.fact)}</span></h2>`+c.due.map(b=>`<button class="row" data-a="bill" data-v="${esc(b.id)}"><span>${esc(b.name)}<small>${b.paid!=null?'Payée '+eur(b.paid):'Estimée '+eur(b.est)}, dont ${eur(Math.min(got(b),cost(b)))} déjà affectés</small></span><b>${eur(rest(b))}</b></button>`).join('');
+  h+=`<h2>Mes enveloppes <span>${eur(c.cote)} ce mois</span></h2><small>Mettez de côté une partie du salaire de ${NAMES[+m.slice(5)-1]} pour plus tard.</small>`
+  +S.envs.map(e=>{const b=nextBill(e,m),r=b?ready(e,b,m):0,put=putIn(e,m);
+    return `<article class="bill"><header><span>${esc(e.name)}</span>${put?`<span>+ ${eur(put)}</span>`:''}</header>${b?`<span class="track"><i style="width:${b.est?r/b.est*100:0}%"></i></span><p>${eur(r)} prêts sur ${eur(b.est)} pour ${mName(b.month)}${r<b.est?`, <strong>encore ${eur(b.est-r)}</strong>`:''}</p>`:'<p class="soft">Pas de facture prévue après ce mois.</p>'}<div class="btns"><button class="go" data-a="fund" data-v="${esc(e.id)}">Affecter</button>${put?`<button data-a="env" data-v="${esc(e.id)}">Corriger</button>`:''}</div></article>`}).join('')
+  +'<button class="txt" data-a="addenv">Créer une enveloppe</button>';
+  if(c.due.length)h+=`<h2>Factures du mois <span>${eur(c.fact)}</span></h2><small>Ce qui reste à payer avec le salaire, une fois l’enveloppe utilisée.</small>`+c.due.map(({e,b,cov,rest})=>`<button class="row" data-a="bill" data-v="${esc(b.id)}"><span>${esc(e.name)}<small>${b.paid!=null?'Payée '+eur(b.paid):'Estimée '+eur(b.est)}, dont ${eur(cov)} pris dans l’enveloppe</small></span><b>${eur(rest)}</b></button>`).join('');
   for(const [k,[t]] of Object.entries(KINDS)){
     const L=M.lines.filter(l=>l.kind===k);
     h+=`<h2>${t} <span>${eur(c[k])}</span></h2>`+L.map(l=>{const s=spent(l),v=k==='epargne'?'versés':'dépensés';
@@ -170,20 +186,18 @@ mois(){
   }
   return h+`<div class="btns"><button class="bad" data-a="delmonth">Supprimer ce mois</button></div>`;
 },
-factures(){
-  const n=nowM(),o=openBills(),done=S.bills.filter(b=>b.paid!=null).sort((a,b)=>a.month<b.month?1:-1);
-  const side=sum(o.flatMap(b=>b.allocs).filter(a=>a.from==='reserve'||a.from<=n).map(a=>a.amount));
-  let h=`<h1>Factures à venir</h1><div class="big">${eur(side)}</div><p class="soft">Déjà réservés sur votre compte courant pour ces factures. Ce n’est pas de l’épargne, et aucun virement n’est fait.</p>
-  <div class="btns"><button class="go" data-a="addbill">Ajouter une facture</button></div>`;
-  if(!o.length)h+='<p class="soft" style="margin-top:28px">Aucune facture à venir. Ajoutez-en une avec son mois et son montant estimé pour suivre ce qu’il reste à financer.</p>';
-  h+=o.map(b=>{const g=got(b),r=rest(b),k=idx(b.month)-idx(n)+1;
-    return `<article class="bill"><header><span>${esc(b.name)}, ${mName(b.month)}</span><span>${eur(b.est)}</span></header>
-    <span class="track"><i style="width:${Math.min(100,b.est?g/b.est*100:0)}%"></i></span>
-    <p>${eur(g)} affectés, <strong>${r?eur(r)+' à financer':'entièrement financée'}</strong></p>
-    ${r&&k>1?`<small>Soit ${eur(Math.ceil(r/k))} par mois en répartissant de ${mName(n)} à ${mName(b.month)}.</small>`:k<1?'<small class="neg">Le mois prévu est passé.</small>':''}
-    <div class="btns">${r?`<button class="go" data-a="fund" data-v="${esc(b.id)}">Affecter</button>`:''}<button data-a="pay" data-v="${esc(b.id)}">Marquer payée</button><button data-a="bill" data-v="${esc(b.id)}">Modifier</button></div></article>`}).join('');
-  if(done.length)h+='<h2>Payées</h2>'+done.map(b=>`<button class="row" data-a="bill" data-v="${esc(b.id)}"><span>${esc(b.name)}<small>${cap(mName(b.month))}, estimée ${eur(b.est)}</small></span><b>${eur(b.paid)}</b></button>`).join('');
-  return h;
+enveloppes(){
+  const n=nowM(),tot=sum(S.envs.map(e=>inside(e)));
+  let h=`<h1>Mes enveloppes</h1><div class="big">${eur(tot)}</div><p class="soft">Mis de côté à ce jour sur votre compte courant, pour vos factures à venir. Ce n’est pas de l’épargne, et aucun virement n’est fait.</p>
+  <div class="btns"><button class="go" data-a="addenv">Créer une enveloppe</button></div>`;
+  if(!S.envs.length)h+='<p class="soft" style="margin-top:28px">Créez par exemple une enveloppe Électricité, avec le mois et le montant de la prochaine facture. Vous pourrez ensuite y affecter une partie de chaque salaire.</p>';
+  return h+S.envs.map(e=>{const v=cover(e),L=e.bills.filter(b=>b.paid==null).sort(byM),P=e.bills.filter(b=>b.paid!=null).sort(byM).reverse();
+    const later=e.deps.filter(d=>d.from!=='reserve'&&d.from>n);
+    return `<article class="bill"><header><span>${esc(e.name)}</span><span>${eur(inside(e))}</span></header>
+    ${later.length?`<small>Et ${eur(sum(later.map(d=>d.amount)))} prévus sur les mois suivants.</small>`:''}
+    ${L.map(b=>{const c=v[b.id].c,r=r2(b.est-c),k=idx(b.month)-idx(n)+1;return `<button class="row" data-a="bill" data-v="${esc(b.id)}"><span>${cap(mName(b.month))}<small>${eur(c)} affectés, ${r?eur(r)+' à trouver':'facture couverte'}${r&&k>1?', soit '+eur(Math.ceil(r/k))+' par mois':k<1?', mois passé':''}</small><span class="track" style="margin-top:6px"><i style="width:${b.est?c/b.est*100:0}%"></i></span></span><b>${eur(b.est)}</b></button>`}).join('')}
+    ${P.map(b=>`<button class="row" data-a="bill" data-v="${esc(b.id)}"><span>${cap(mName(b.month))}<small>Payée</small></span><b>${eur(b.paid)}</b></button>`).join('')}
+    <div class="btns"><button class="go" data-a="fund" data-v="${esc(e.id)}">Affecter</button><button data-a="addbill" data-v="${esc(e.id)}">Prévoir une facture</button><button data-a="env" data-v="${esc(e.id)}">Détail</button></div></article>`}).join('');
 },
 epargne(){
   const ms=Object.keys(S.months).sort().filter(m=>m.slice(0,4)===ui.m.slice(0,4)),y=ui.m.slice(0,4);
@@ -209,8 +223,8 @@ reglages(){
   <h2>Confidentialité</h2><p class="soft">Aucun compte, aucune connexion bancaire, aucun envoi : tout reste sur cet appareil. Les données n’y sont pas chiffrées par l’application, gardez donc un code de verrouillage sur votre iPhone et rangez vos sauvegardes en lieu sûr.</p>
   <div class="btns"><button class="bad" data-a="wipe">Tout effacer</button></div>`;
 }};
-const ICON={mois:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',factures:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',epargne:'<path d="M4 20V12M10 20V5M16 20v-9M22 20H2"/>',reglages:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
-const TABS={mois:'Mois',factures:'Factures',epargne:'Épargne',reglages:'Réglages'};
+const ICON={mois:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',enveloppes:'<path d="M3 6h18v13H3zM3 7l9 7 9-7"/>',epargne:'<path d="M4 20V12M10 20V5M16 20v-9M22 20H2"/>',reglages:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
+const TABS={mois:'Mois',enveloppes:'Enveloppes',epargne:'Épargne',reglages:'Réglages'};
 function draw(){
   $('chrome').hidden=!S;
   if(!S){$('app').innerHTML=`<div class="hello"><p class="big">Mon budget</p><p class="soft">Préparez vos mois, anticipez vos factures, épargnez quand vous le décidez. Tout reste sur votre téléphone.</p>
@@ -237,7 +251,7 @@ const monthOpts=(sel,from=nowM(),n=25)=>{const a=Array.from({length:n},(_,i)=>sh
 $('frm').addEventListener('submit',e=>{e.preventDefault();try{onSave?.()}catch(x){if(!x.ui)throw x;$('err').textContent=x.ui}});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))close()});
 
-const lineOf=id=>S.months[ui.m].lines.find(l=>l.id===id), billOf=id=>S.bills.find(b=>b.id===id);
+const lineOf=id=>S.months[ui.m].lines.find(l=>l.id===id), envOf=id=>S.envs.find(e=>e.id===id),billIn=id=>{const e=S.envs.find(e=>e.bills.some(b=>b.id===id));return [e,e.bills.find(b=>b.id===id)]};
 const del=(a,id)=>{const i=a.findIndex(x=>x.id===id);if(i>=0)a.splice(i,1)};
 function restore(text){
   let d;try{d=check(JSON.parse(text))}catch{return toast('Ce fichier n’est pas une sauvegarde lisible. Rien n’a été modifié.')}
@@ -248,16 +262,16 @@ const A={
   go(v){ui.m=shift(ui.m,+v);draw()},
   close,
   undo(){if(prev!==null){S=JSON.parse(prev);prev=null;store();draw();toast('Annulé')}},
-  start(){sheet('Pour commencer',F('sal','Salaire net mensuel','',{money:1,ph:'2 000'})+F('pct','Repère d’épargne, en % du salaire','20',{money:1}),()=>{const s=money('sal'),p=money('pct',1);commit(()=>{S={app:'mon-budget',v:1,salary:s,pct:p,saved:'',months:{},usual:[],bills:[]}},'C’est prêt');close()},{ok:'Commencer'})},
+  start(){sheet('Pour commencer',F('sal','Salaire net mensuel','',{money:1,ph:'2 000'})+F('pct','Repère d’épargne, en % du salaire','20',{money:1}),()=>{const s=money('sal'),p=money('pct',1);commit(()=>{S={app:'mon-budget',v:2,salary:s,pct:p,saved:'',months:{},usual:[],envs:[]}},'C’est prêt');close()},{ok:'Commencer'})},
   demo(){const n=nowM(),L=(name,kind,plan,sp)=>({id:uid(),name,kind,plan,ops:sp?[{id:uid(),amount:sp,date:today(),note:''}]:[]});
     const us=[['Loyer','fixe',620],['Téléphone','fixe',15],['Courses','vie',220],['Sorties','vie',120],['Livret A','epargne',150]];
     const mk=(a,b)=>({income:1800,lines:us.map((u,i)=>L(...u,i===2?a:i===0?b:0))});
-    commit(()=>{S={app:'mon-budget',v:1,salary:1800,pct:15,saved:'',usual:us.map(u=>({id:uid(),name:u[0],kind:u[1],plan:u[2],every:1,start:''})),months:{[n]:mk(84.5,620),[shift(n,1)]:mk(0,0)},bills:[{id:uid(),name:'Électricité',month:shift(n,2),est:300,paid:null,allocs:[{id:uid(),amount:120,from:'reserve'}]},{id:uid(),name:'Contrôle technique',month:n,est:80,paid:null,allocs:[]}]}},'Exemple chargé, chiffres inventés')},
+    commit(()=>{S={app:'mon-budget',v:2,salary:1800,pct:15,saved:'',usual:us.map(u=>({id:uid(),name:u[0],kind:u[1],plan:u[2],every:1,start:''})),months:{[n]:mk(84.5,620),[shift(n,1)]:mk(0,0)},envs:[{id:uid(),name:'Électricité',deps:[{id:uid(),amount:120,from:'reserve'},{id:uid(),amount:60,from:n}],bills:[{id:uid(),month:shift(n,2),est:300,paid:null}]},{id:uid(),name:'Voiture',deps:[],bills:[{id:uid(),month:n,est:80,paid:null}]}]}},'Exemple chargé, chiffres inventés')},
   mk(v){const m=ui.m;commit(()=>{let l=[];
     if(v==='copy')l=S.months[shift(m,-1)].lines.map(x=>({...x,id:uid(),ops:[]}));
     if(v==='usual')l=S.usual.filter(u=>u.every===1||!u.start||(idx(m)>=idx(u.start)&&(idx(m)-idx(u.start))%u.every===0)).map(u=>({id:uid(),name:u.name,kind:u.kind,plan:u.plan,ops:[]}));
     S.months[m]={income:S.salary,lines:l}},cap(mName(m))+' créé')},
-  delmonth(){const m=ui.m;commit(()=>{delete S.months[m];for(const b of S.bills)b.allocs=b.allocs.filter(a=>a.from!==m)},cap(mName(m))+' supprimé')},
+  delmonth(){const m=ui.m;commit(()=>{delete S.months[m];for(const e of S.envs)e.deps=e.deps.filter(a=>a.from!==m)},cap(mName(m))+' supprimé')},
   income(){sheet('Revenu de '+mName(ui.m),F('inc','Montant net',amt(S.months[ui.m].income),{money:1}),()=>{const n=money('inc',1);commit(()=>S.months[ui.m].income=n,'Revenu modifié');close()})},
   addline(k){sheet('Nouvelle ligne',F('name','Nom')+F('plan','Montant prévu','',{money:1})+F('kind','Catégorie',k,{opts:kindOpts}),()=>{const l={id:uid(),name:name(),kind:val('kind'),plan:money('plan',1),ops:[]};commit(()=>S.months[ui.m].lines.push(l),'Ligne ajoutée');close()})},
   line(id){const l=lineOf(id);sheet(l.name,F('name','Nom',l.name)+F('plan','Montant prévu ce mois',amt(l.plan),{money:1})+F('kind','Catégorie',l.kind,{opts:kindOpts})
@@ -270,19 +284,25 @@ const A={
     const d=today().slice(0,7)===ui.m?today():ui.m+'-01';
     sheet('Noter une opération',F('amount','Montant',l&&!l.ops.length&&l.kind!=='vie'?amt(l.plan):'',{money:1})+F('line','Ligne du budget',id||(L.find(x=>x.kind==='vie')||L[0]).id,{opts:L.map(x=>[x.id,x.name])})+F('date','Date',d,{type:'date'})+F('note','Note (facultatif)'),
     ()=>{const o={id:uid(),amount:money('amount'),date:val('date')||d,note:val('note')},t=val('line');if(o.date.slice(0,7)!==ui.m)die('Choisissez une date en '+mName(ui.m)+'.');commit(()=>lineOf(t).ops.push(o),eur(o.amount)+' notés');close()});$('f-amount').focus()},
-  addbill(){sheet('Nouvelle facture',F('name','Nom','',{ph:'Énergie'})+F('est','Montant estimé','',{money:1})+F('month','Mois prévu',shift(nowM(),1),{opts:monthOpts()}),()=>{const b={id:uid(),name:name(),est:money('est'),month:val('month'),paid:null,allocs:[]};commit(()=>S.bills.push(b),'Facture ajoutée');close()})},
-  bill(id){const b=billOf(id);sheet(b.name,F('name','Nom',b.name)+F('est','Montant estimé',amt(b.est),{money:1})+F('month','Mois prévu',b.month,{opts:monthOpts(b.month)})
-    +(b.allocs.length?'<label>Sommes affectées</label>'+b.allocs.map(a=>`<div class="row"><span>${eur(a.amount)}<small>${a.from==='reserve'?'Réserve du compte courant':'Budget de '+mName(a.from)}</small></span><button type="button" class="txt" data-a="unfund" data-v="${esc(id+'|'+a.id)}">Retirer</button></div>`).join(''):'')
+  addenv(){sheet('Nouvelle enveloppe',F('name','Nom','',{ph:'Électricité'})+F('est','Montant de la prochaine facture (facultatif)','',{money:1})+F('month','Mois de cette facture',shift(nowM(),1),{opts:monthOpts()}),()=>{const est=money('est',1),e={id:uid(),name:name(),deps:[],bills:est?[{id:uid(),month:val('month'),est,paid:null}]:[]};commit(()=>S.envs.push(e),'Enveloppe créée');close()})},
+  env(id){const e=envOf(id);sheet(e.name,F('name','Nom de l’enveloppe',e.name)
+    +(e.deps.length?'<label>Sommes affectées</label>'+e.deps.map(d=>`<div class="row"><span>${eur(d.amount)}<small>${d.from==='reserve'?'Réserve du compte courant':'Salaire de '+mName(d.from)}</small></span><button type="button" class="txt" data-a="unfund" data-v="${esc(id+'|'+d.id)}">Retirer</button></div>`).join(''):'<p class="soft">Rien n’a encore été affecté.</p>'),
+    ()=>{const x=name();commit(()=>e.name=x,'Enveloppe renommée');close()},{extra:`<button type="button" class="bad" data-a="delenv" data-v="${esc(id)}">Supprimer</button>`})},
+  delenv(id){commit(()=>del(S.envs,id),'Enveloppe supprimée, avec ses factures');close()},
+  unfund(v){const [e,d]=v.split('|');commit(()=>del(envOf(e).deps,d),'Somme retirée de l’enveloppe');close()},
+  fund(id){const e=envOf(id),ms=Object.keys(S.months).sort(),n=nowM();
+    const def=ui.tab==='mois'?ui.m:ms.find(m=>m>=n)||ms.at(-1)||'reserve';
+    sheet('Mettre dans l’enveloppe '+e.name,F('amount','Montant','',{money:1})+'<div class="btns">'+[50,100,200,300].map(v=>`<button type="button" data-a="quick" data-v="${v}">${v} €</button>`).join('')+'</div>'
+    +F('from','Pris sur',def,{opts:[...ms.map(m=>[m,'Salaire de '+mName(m)+' (reste '+eur(calc(m).left)+')']),['reserve','Réserve déjà sur mon compte courant']]}),
+    ()=>{const d={id:uid(),amount:money('amount'),from:val('from')};commit(()=>e.deps.push(d),eur(d.amount)+' dans l’enveloppe '+e.name);close()},{ok:'Affecter'});$('f-amount').focus()},
+  quick(v){$('f-amount').value=v},
+  addbill(id){const e=envOf(id);sheet('Facture à prévoir : '+e.name,F('est','Montant estimé','',{money:1})+F('month','Mois prévu',shift(nowM(),1),{opts:monthOpts()}),()=>{const b={id:uid(),est:money('est'),month:val('month'),paid:null};commit(()=>e.bills.push(b),'Facture ajoutée');close()})},
+  bill(id){const [e,b]=billIn(id);sheet(e.name+', '+mName(b.month),F('est','Montant estimé',amt(b.est),{money:1})+F('month','Mois prévu',b.month,{opts:monthOpts(b.month)})
     +`<button type="button" class="txt" data-a="${b.paid==null?'pay':'unpay'}" data-v="${esc(id)}">${b.paid==null?'Marquer payée':'Remettre à payer'}</button>`,
-    ()=>{const x={name:name(),est:money('est'),month:val('month')};commit(()=>Object.assign(b,x),'Facture modifiée');close()},{extra:`<button type="button" class="bad" data-a="delbill" data-v="${esc(id)}">Supprimer</button>`})},
-  delbill(id){commit(()=>del(S.bills,id),'Facture supprimée');close()},
-  unfund(v){const [b,a]=v.split('|');commit(()=>del(billOf(b).allocs,a),'Affectation retirée');close()},
-  fund(id){const b=billOf(id),ms=Object.keys(S.months).sort().filter(m=>m<=b.month);
-    const def=ui.tab==='mois'&&ms.includes(ui.m)?ui.m:'reserve';
-    sheet('Affecter à '+b.name,`<p class="soft">Reste à financer : ${eur(rest(b))}</p>`+F('amount','Montant','',{money:1})+F('from','D’où vient cette somme ?',def,{opts:[['reserve','Réserve déjà sur mon compte courant'],...ms.map(m=>[m,'Budget de '+mName(m)+' (reste '+eur(calc(m).left)+')'])]}),
-    ()=>{const a={id:uid(),amount:money('amount'),from:val('from')};if(a.amount>rest(b))die('Il ne reste que '+eur(rest(b))+' à financer.');commit(()=>b.allocs.push(a),eur(a.amount)+' affectés');close()},{ok:'Affecter'});$('f-amount').focus()},
-  pay(id){const b=billOf(id);sheet('Facture payée : '+b.name,F('paid','Montant réellement payé',amt(b.est),{money:1}),()=>{const n=money('paid',1);commit(()=>b.paid=n,'Facture payée');close()},{ok:'Valider'})},
-  unpay(id){commit(()=>billOf(id).paid=null,'Facture remise à payer');close()},
+    ()=>{const x={est:money('est'),month:val('month')};commit(()=>Object.assign(b,x),'Facture modifiée');close()},{extra:`<button type="button" class="bad" data-a="delbill" data-v="${esc(id)}">Supprimer</button>`})},
+  delbill(id){commit(()=>{const [e]=billIn(id);del(e.bills,id)},'Facture supprimée, l’enveloppe garde son contenu');close()},
+  pay(id){const [e,b]=billIn(id);sheet('Facture payée : '+e.name,F('paid','Montant réellement payé',amt(b.est),{money:1}),()=>{const n=money('paid',1);commit(()=>b.paid=n,'Facture payée');close()},{ok:'Valider'})},
+  unpay(id){commit(()=>{billIn(id)[1].paid=null},'Facture remise à payer');close()},
   base(){sheet('Repères',F('sal','Salaire net mensuel',amt(S.salary),{money:1})+F('pct','Repère d’épargne, en %',amt(S.pct),{money:1})+'<p><small>Les mois déjà créés gardent leur revenu.</small></p>',()=>{const s=money('sal',1),p=money('pct',1);commit(()=>{S.salary=s;S.pct=p},'Repères modifiés');close()})},
   usual(id){const u=S.usual.find(x=>x.id===id)||{name:'',kind:'fixe',plan:0,every:1,start:nowM()};
     sheet(id?u.name:'Dépense habituelle',F('name','Nom',u.name)+F('plan','Montant (vide : à décider chaque mois)',amt(u.plan),{money:1})+F('kind','Catégorie',u.kind,{opts:kindOpts})+F('every','Fréquence',String(u.every),{opts:[1,2,3,4,6,12].map(n=>[String(n),n===1?'Tous les mois':n===12?'Tous les ans':'Tous les '+n+' mois'])})+F('start','À partir de',u.start||nowM(),{opts:monthOpts(u.start)}),
@@ -297,7 +317,7 @@ const A={
       backed('Sauvegarde créée')}catch(e){if(e.name!=='AbortError')$('err').textContent='Enregistrement impossible ici : utilisez « Copier le texte ».'}},
   import(){sheet('Restaurer une sauvegarde',(S?'<p class="soft">Elle remplacera les données actuelles.</p>':'')+'<button type="button" data-a="pick">Choisir un fichier</button><label for="f-txt">Ou collez le texte ici</label><textarea id="f-txt"></textarea>',()=>{if(!val('txt'))die('Choisissez un fichier ou collez le texte.');restore(val('txt'))},{ok:'Restaurer'})},
   pick(){$('file').click()},
-  wipe(){sheet('Tout effacer ?','<p>Tous vos mois, factures et réglages seront supprimés de cet appareil. Faites une sauvegarde avant si vous voulez les garder.</p>',()=>{commit(()=>{S=null;ui={tab:'mois',m:nowM()}},'Tout est effacé');close()},{ok:'Tout effacer'})}
+  wipe(){sheet('Tout effacer ?','<p>Tous vos mois, enveloppes et réglages seront supprimés de cet appareil. Faites une sauvegarde avant si vous voulez les garder.</p>',()=>{commit(()=>{S=null;ui={tab:'mois',m:nowM()}},'Tout est effacé');close()},{ok:'Tout effacer'})}
 };
 function backed(t){S.saved=today();store();draw();close();toast(t)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)});
