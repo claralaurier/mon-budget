@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mon budget</title>
-<meta name="claude:search" content="Application de budget personnel en français, pensée pour iPhone. On y voit ce qui reste disponible dans le mois à mesure des dépenses, le total et l’évolution de son épargne, et on affecte une partie du salaire à des enveloppes pour les factures à venir. Fond bleu nuit, grand montant disponible, jauge des dépenses, courbe d’épargne. Autres noms : budget tracker, suivi de dépenses, enveloppes budgétaires.">
+<meta name="claude:search" content="Application de budget personnel en français, pensée pour iPhone. On y voit l’argent entré dans le mois baisser à chaque dépense, ce qui restera après les dépenses prévues, le total et l’évolution de son épargne, et on affecte une partie du salaire à des enveloppes pour les factures à venir. Fond bleu nuit, grand solde du mois, jauge des dépenses, courbe d’épargne. Autres noms : budget tracker, suivi de dépenses, enveloppes budgétaires.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--pwa-->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
@@ -38,7 +38,7 @@ button.txt{background:none;color:var(--sky);padding:8px 0;text-align:left}
 .neg{color:var(--pink)}
 .bar{display:flex;height:64px;margin:20px -18px 0;background:var(--deep)}
 .bar i{display:block}
-.key{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 20px}
+.key{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 20px}
 .key li{display:flex;gap:8px;align-items:baseline;font-size:15px}.key b{margin-left:auto;font-weight:600;white-space:nowrap}
 .key i{flex:none;width:10px;height:10px;border-radius:3px}
 .row{display:flex;width:100%;gap:12px;align-items:center;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:11px 0;text-align:left}
@@ -50,13 +50,15 @@ button.txt{background:none;color:var(--sky);padding:8px 0;text-align:left}
 .bill .track{height:14px;border-radius:7px}.bill .track i{border-radius:7px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tip{background:var(--up);border-radius:16px;padding:14px 16px;margin-top:20px}
-.sv{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5em;gap:10px;align-items:center;min-height:44px}
+.sv{width:100%;background:none;border-radius:0;padding:4px 0;text-align:left;display:grid;grid-template-columns:5.2em minmax(0,1fr) 5em;gap:10px;align-items:center;min-height:44px}
 .sv .track{height:22px;border-radius:5px;overflow:visible}.sv .track i{border-radius:5px;background:var(--c-ep)}
 .sv .track u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--pink)}.sv b{text-align:right;white-space:nowrap}
-.gauge{position:relative;height:72px;margin:20px -18px 0;background:var(--sky)}
-.gauge i{display:block;height:100%;background:var(--deep);border-right:2px solid var(--bg)}
-.gauge u{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--pink)}
-.ends{display:flex;justify-content:space-between;gap:12px;margin:8px 0 0;font-size:15px}.ends b{display:block;font-size:20px;font-weight:600}.ends span:last-child{text-align:right}
+.gauge{display:flex;height:72px;margin:20px -18px 0;background:var(--deep)}
+.gauge i{display:block;height:100%}.gauge i+i{border-left:2px solid var(--bg)}
+.second{display:flex;align-items:baseline;gap:12px;margin:18px 0 0}.big.long{font-size:clamp(40px,14vw,72px)}.second b{flex:none;font-size:34px;font-weight:400;line-height:1.1;white-space:nowrap}.second span{font-size:15px;line-height:1.35;color:var(--soft)}
+.ends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 0;font-size:14px;color:var(--soft)}.ends b{display:block;font-size:18px;font-weight:600;color:var(--ink);white-space:nowrap}.ends i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.duo{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}.duo .row{border:0}.duo>button:last-child{flex:none;padding:8px 14px;color:var(--sky)}
+
 .row b{text-align:right}.row b small{font-weight:400}.sv{grid-template-columns:4.8em minmax(0,1fr) 6.4em}.sv b small{white-space:nowrap}
 .plot{position:relative;margin:18px 0 0}.plot svg{display:block;width:100%;height:210px;touch-action:pan-y;overflow:visible}
 .plot text{fill:var(--soft);font-size:13px}.plot .ax{stroke:var(--line);stroke-width:1}
@@ -81,7 +83,7 @@ dialog .btns button{flex:1;background-color:var(--bg)}dialog .btns button.go{bac
 #toast[hidden]{display:none}#toast button{background:none;font-weight:600;color:#0a4f86}
 .hello .big{font-size:clamp(46px,14vw,76px);white-space:normal;margin-top:9vh}
 .hello .bar{margin-block:28px;height:90px}
-@media(min-width:760px){.gauge{margin-inline:0}.bar{margin-inline:0;border-radius:12px;overflow:hidden}}
+@media(min-width:760px){.gauge{margin-inline:0;border-radius:12px;overflow:hidden}.bar{margin-inline:0;border-radius:12px;overflow:hidden}}
 </style>
 </head>
 <body>
@@ -120,13 +122,14 @@ function load(){try{const t=localStorage.getItem(KEY);return t?check(JSON.parse(
 function check(d){
   const bad=()=>{throw Error('format')};
   const n=v=>typeof v==='number'&&isFinite(v)&&v>=0?r2(v):bad();
+  const sg=v=>typeof v==='number'&&isFinite(v)?r2(v):bad(), day=v=>/^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(v)?v:bad();
   const s=v=>typeof v==='string'&&v.trim()?v:bad();
   const mo=v=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v)?v:bad();
   const k=v=>Object.hasOwn(KINDS,v)?v:bad();
   const arr=v=>Array.isArray(v)?v:bad();
   if(!d||d.app!=='mon-budget')bad();
   const months={};
-  for(const [m,x] of Object.entries(d.months||{}))months[mo(m)]={income:n(x.income),lines:arr(x.lines).map(l=>({id:s(l.id),name:s(l.name),kind:k(l.kind),plan:n(l.plan),ops:arr(l.ops||[]).map(o=>({id:s(o.id),amount:n(o.amount),date:s(o.date),note:String(o.note||'')}))}))};
+  for(const [m,x] of Object.entries(d.months||{}))months[mo(m)]={income:n(x.income),extra:arr(x.extra||[]).map(q=>({id:s(q.id),name:s(q.name),amount:n(q.amount)})),lines:arr(x.lines).map(l=>({id:s(l.id),name:s(l.name),kind:k(l.kind),plan:n(l.plan),ops:arr(l.ops||[]).map(o=>({id:s(o.id),amount:n(o.amount),date:s(o.date),note:String(o.note||'')}))}))};
   const bill=b=>({id:s(b.id),month:mo(b.month),est:n(b.est),paid:b.paid==null?null:n(b.paid)});
   const dep=a=>({id:s(a.id),amount:n(a.amount),from:a.from==='reserve'?a.from:mo(a.from)});
   let envs;
@@ -137,9 +140,9 @@ function check(d){
       by.get(k).bills.push(bill(b));by.get(k).deps.push(...arr(b.allocs||[]).map(dep))}
     envs=[...by.values()];
   }
-  return {app:'mon-budget',v:3,salary:n(d.salary),pct:n(d.pct),saved:d.saved?String(d.saved):'',months,envs,
-    start:arr(d.start||[]).map(x=>({id:s(x.id),name:s(x.name),amount:n(x.amount)})),
-    outs:arr(d.outs||[]).map(x=>({id:s(x.id),name:s(x.name),amount:n(x.amount),date:/^\d{4}-\d\d-\d\d$/.test(x.date)?x.date:bad(),note:String(x.note||'')})),
+  return {app:'mon-budget',v:4,salary:n(d.salary),pct:n(d.pct),saved:d.saved?String(d.saved):'',months,envs,
+    start:arr(d.start||[]).map(x=>({id:s(x.id),name:s(x.name),amount:sg(x.amount),date:x.date?day(x.date):''})),
+    outs:arr(d.outs||[]).map(x=>({id:s(x.id),name:s(x.name),amount:sg(x.amount),date:day(x.date),note:String(x.note||'')})),
     usual:arr(d.usual||[]).map(u=>({id:s(u.id),name:s(u.name),kind:k(u.kind),plan:n(u.plan),every:Math.max(1,Math.round(n(u.every||1))),start:u.start?mo(u.start):''}))};
 }
 function store(){try{S?localStorage.setItem(KEY,JSON.stringify(S)):localStorage.removeItem(KEY);return true}catch{return false}}
@@ -161,11 +164,12 @@ const putIn=(e,m)=>sum(e.deps.filter(d=>d.from===m).map(d=>d.amount));
 function calc(m){
   const M=S.months[m],k=x=>sum(M.lines.filter(l=>l.kind===x).map(eff));
   const due=S.envs.flatMap(e=>{const v=cover(e);return e.bills.filter(b=>b.month===m).map(b=>({e,b,cov:v[b.id].c,rest:r2(cost(b)-v[b.id].c)}))});
-  const c={inc:M.income,fixe:k('fixe'),vie:k('vie'),epargne:k('epargne'),due,fact:sum(due.map(d=>d.rest)),
+  const c={inc:sum([M.income,...M.extra.map(x=>x.amount)]),fixe:k('fixe'),vie:k('vie'),epargne:k('epargne'),due,fact:sum(due.map(d=>d.rest)),
     cote:sum(S.envs.map(e=>putIn(e,m)))};
   c.left=r2(c.inc-c.fixe-c.vie-c.epargne-c.fact-c.cote);
-  // Disponible = non attribué + ce qui reste à dépenser dans la vie courante : baisse à chaque dépense notée.
-  c.used=sum(M.lines.filter(l=>l.kind==='vie').map(spent));c.dispo=r2(c.left+c.vie-c.used);return c;
+  // Solde : tout l'argent entré, moins ce qui est réellement sorti (opérations notées, factures payées, enveloppes).
+  c.out=r2(sum(M.lines.map(spent))+c.cote+sum(due.filter(d=>d.b.paid!=null).map(d=>d.rest)));
+  c.solde=r2(c.inc-c.out);c.todo=r2(c.solde-c.left);return c;
 }
 
 /* Épargne : tout est regroupé par nom de support. */
@@ -174,6 +178,14 @@ const potNames=()=>[...new Set([...S.start.map(x=>x.name),...saves().sort((a,b)=
 function saved(m,plan,name){ // total fin de mois m ; plan : compte aussi le prévu, à partir du mois en cours
   const n=nowM(),ok=x=>!name||x.name===name;
   return r2(sum(S.start.filter(ok).map(x=>x.amount))+sum(saves().filter(x=>ok(x.l)&&x.m<=m).map(x=>plan&&x.m>=n?eff(x.l):spent(x.l)))-sum(S.outs.filter(x=>ok(x)&&x.date.slice(0,7)<=m).map(x=>x.amount)));
+}
+// Fixe le solde d'aujourd'hui : au départ on règle le point de départ, plus tard on ajoute une mise à jour datée pour garder l'historique.
+function setBal(p,v){
+  const d=r2(v-saved(nowM(),false,p));if(!d)return;
+  const s=S.start.find(x=>x.name===p);
+  if(!s)S.start.push({id:uid(),name:p,amount:d,date:today()});
+  else if(!s.date||s.date.slice(0,7)===nowM()){s.amount=r2(s.amount+d);s.date=today()}
+  else S.outs.push({id:uid(),name:p,amount:-d,date:today(),note:'Mise à jour du solde'});
 }
 function curve(){
   const n=nowM(),ms=Object.keys(S.months).concat(S.outs.map(x=>x.date.slice(0,7)),n).sort();
@@ -216,20 +228,21 @@ mois(){
   }
   const line=(l,right)=>{const s=spent(l),v=l.kind==='epargne'?'versés':'dépensés',over=s>l.plan;
     return `<button class="row" data-a="line" data-v="${esc(l.id)}"><span>${esc(l.name)}<small class="${over&&l.kind!=='epargne'?'neg':''}">${s?eur(s)+' '+v+(right?' sur '+eur(l.plan):over?', '+eur(s-l.plan)+' au-dessus du prévu':''):l.plan?right?'Rien dépensé sur '+eur(l.plan):'Rien de noté':'À décider'}</small>${s?`<span class="track" style="margin-top:6px"><i style="width:${Math.min(100,s/(l.plan||s)*100)}%${over&&l.kind!=='epargne'?';background:var(--pink)':''}"></i></span>`:''}</span><b class="${right&&over?'neg':''}">${right?(over?'+ '+eur(s-l.plan)+'<small>dépassés</small>':eur(l.plan-s)+'<small>restants</small>'):eur(l.plan)}</b></button>`};
+  const quick=l=>l.ops.length||!l.plan?line(l):`<div class="duo">${line(l)}<button data-a="paid" data-v="${esc(l.id)}" aria-label="${l.kind==='epargne'?'Marquer versé':'Marquer payé'} : ${esc(l.name)}">${l.kind==='epargne'?'Versé':'Payé'}</button></div>`;
   const add=k=>`<button class="txt" data-a="addline" data-v="${k}">Ajouter une ligne</button>`;
   const c=calc(m),parts=[['Charges fixes',c.fixe,'--c-fixe'],['Vie courante',c.vie,'--c-vie'],['Factures',c.fact,'--c-fact'],['Enveloppes',c.cote,'--c-cote'],['Épargne',c.epargne,'--c-ep']].filter(p=>p[1]>0);
   const tot=Math.max(c.inc,c.inc-c.left)||1;
-  const n=nowM(),pool=r2(c.dispo+c.used),days=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),dd=+today().slice(8),last=days-dd+1;
   const ops=M.lines.flatMap(l=>l.ops.map(o=>({l,o}))).reverse().sort((a,b)=>a.o.date<b.o.date?1:a.o.date>b.o.date?-1:0).slice(0,5);
-  h+=`<div class="big ${c.dispo<0?'neg':''}">${eur(c.dispo)}</div>
-  <p class="soft">${c.dispo<0?'Le budget de ce mois est dépassé de cette somme.':'Disponibles '+(m===n?'jusqu’au '+days+' '+NAMES[+m.slice(5)-1]:'pour '+NAMES[+m.slice(5)-1])+', charges, factures, enveloppes et épargne déjà retirées.'}</p>
-  <div class="gauge" role="img" aria-label="${eur(c.used)} dépensés sur ${eur(pool)}"${c.dispo<0?' style="background:var(--pink)"':''}><i style="width:${pool>0?Math.min(100,c.used/pool*100):100}%"></i>${m===n&&pool>0?`<u style="left:${dd/days*100}%"></u>`:''}</div>
-  <p class="ends"><span><b>${eur(c.used)}</b>dépensés</span>${m===n&&c.dispo>0?`<span><b>${eur(Math.floor(c.dispo/last))}</b>par jour jusqu’à la fin du mois</span>`:`<span><b>${eur(pool)}</b>au départ</span>`}</p>
-  ${m===n&&pool>0?'<small>Le trait rose situe le jour d’aujourd’hui dans le mois : si la partie sombre le dépasse, vous dépensez plus vite que le mois n’avance.</small>':''}
-  <h2>Vie courante <span>${eur(c.vie-c.used)} restants</span></h2>${M.lines.filter(l=>l.kind==='vie').map(l=>line(l,1)).join('')}
-  <div class="row"><span>Non attribué<small>Libre : à dépenser, épargner ou mettre dans une enveloppe</small></span><b class="${c.left<0?'neg':''}">${eur(c.left)}</b></div>${add('vie')}
+  const w=Math.max(c.inc,c.out+c.todo)||1;
+  h+=`<p class="soft" style="margin:22px 0 -14px">Solde du mois</p><div class="big ${c.solde<0?'neg':''} ${eur(c.solde).length>8?'long':''}">${eur(c.solde)}</div>
+  <p class="soft">${c.out?eur(c.inc)+' entrés, '+eur(c.out)+' déjà sortis.':'Tout l’argent entré ce mois. Il baisse à chaque dépense notée.'}</p>
+  <div class="second"><b class="${c.left<0?'neg':''}">${eur(c.left)}</b><span>${c.left<0?'manquants':'disponibles'} une fois retirées les charges et dépenses prévues</span></div>
+  <div class="gauge" role="img" aria-label="${eur(c.out)} sortis, ${eur(c.todo)} encore prévus, ${eur(c.left)} disponibles"><i style="width:${c.out/w*100}%"></i><i style="width:${c.todo/w*100}%;background:var(--c-fixe)"></i><i style="flex:1;background:${c.left>0?'var(--sky)':'none'}"></i></div>
+  <p class="ends"><span><b>${eur(c.out)}</b><i style="background:var(--deep)"></i>déjà sortis</span><span><b>${eur(c.todo)}</b><i style="background:var(--c-fixe)"></i>encore prévus</span><span><b>${eur(c.left)}</b><i style="background:var(--sky)"></i>disponibles</span></p>
+  <h2>Entrées d’argent <span>${eur(c.inc)}</span></h2><button class="row" data-a="income"><span>Salaire</span><b>${eur(M.income)}</b></button>${M.extra.map(x=>`<button class="row" data-a="extra" data-v="${esc(x.id)}"><span>${esc(x.name)}</span><b>${eur(x.amount)}</b></button>`).join('')}<button class="txt" data-a="extra" data-v="">Ajouter une rentrée d’argent</button>
+  <h2>Vie courante <span>${eur(sum(M.lines.filter(l=>l.kind==='vie').map(l=>Math.max(0,l.plan-spent(l)))))} restants</span></h2>${M.lines.filter(l=>l.kind==='vie').map(l=>line(l,1)).join('')}${add('vie')}
   ${ops.length?'<h2>Dernières opérations</h2>'+ops.map(({l,o})=>`<button class="row" data-a="line" data-v="${esc(l.id)}"><span>${esc(o.note||l.name)}<small>${esc(o.date.slice(8)+'/'+o.date.slice(5,7))}${o.note?', '+esc(l.name):''}</small></span><b>${eur(o.amount)}</b></button>`).join(''):''}
-  <h2>Répartition du salaire</h2><button class="txt" data-a="income">Revenu du mois : ${eur(c.inc)}. Modifier</button>
+  <h2>Répartition prévue</h2>
   <div class="bar" style="margin-top:8px" role="img" aria-label="Répartition du revenu">${parts.map(p=>`<i style="width:${p[1]/tot*100}%;background:var(${p[2]})"></i>`).join('')}</div>
   <ul class="key">${parts.map(p=>`<li><i style="background:var(${p[2]})"></i>${p[0]}<b>${eur(p[1])}</b></li>`).join('')}</ul>`;
   h+=`<h2>Mes enveloppes <span>${eur(c.cote)} ce mois</span></h2><small>Mettez de côté une partie du salaire de ${NAMES[+m.slice(5)-1]} pour plus tard.</small>`
@@ -237,7 +250,7 @@ mois(){
     return `<article class="bill"><header><span>${esc(e.name)}</span>${put?`<span>+ ${eur(put)}</span>`:''}</header>${b?`<span class="track"><i style="width:${b.est?r/b.est*100:0}%"></i></span><p>${eur(r)} prêts sur ${eur(b.est)} pour ${mName(b.month)}${r<b.est?`, <strong>encore ${eur(b.est-r)}</strong>`:''}</p>`:'<p class="soft">Pas de facture prévue après ce mois.</p>'}<div class="btns"><button class="go" data-a="fund" data-v="${esc(e.id)}">Affecter</button>${put?`<button data-a="env" data-v="${esc(e.id)}">Corriger</button>`:''}</div></article>`}).join('')
   +'<button class="txt" data-a="addenv">Créer une enveloppe</button>';
   if(c.due.length)h+=`<h2>Factures du mois <span>${eur(c.fact)}</span></h2><small>Ce qui reste à payer avec le salaire, une fois l’enveloppe utilisée.</small>`+c.due.map(({e,b,cov,rest})=>`<button class="row" data-a="bill" data-v="${esc(b.id)}"><span>${esc(e.name)}<small>${b.paid!=null?'Payée '+eur(b.paid):'Estimée '+eur(b.est)}, dont ${eur(cov)} pris dans l’enveloppe</small></span><b>${eur(rest)}</b></button>`).join('');
-  for(const k of ['fixe','epargne'])h+=`<h2>${KINDS[k][0]} <span>${eur(c[k])}</span></h2>`+M.lines.filter(l=>l.kind===k).map(l=>line(l)).join('')+add(k);
+  for(const k of ['fixe','epargne'])h+=`<h2>${KINDS[k][0]} <span>${eur(c[k])}</span></h2>`+M.lines.filter(l=>l.kind===k).map(quick).join('')+add(k);
   return h+`<div class="btns"><button class="bad" data-a="delmonth">Supprimer ce mois</button></div>`;
 },
 enveloppes(){
@@ -259,17 +272,17 @@ epargne(){
   const pots=potNames(),now=saved(n),fin=end&&end>=n?saved(end,true):now;
   let h=`<h1>Mon épargne</h1><div class="big ${now<0?'neg':''}">${eur(now)}</div>
   <p class="soft">Total à ce jour.${fin!==now?` Avec les versements prévus : <strong>${eur(fin)}</strong> fin ${mName(end)}.`:''}</p>
-  <div class="btns"><button class="go" data-a="save">Noter un versement</button></div>`;
-  if(!pots.length)return h+'<p class="soft">Ajoutez une ligne d’épargne dans un mois pour commencer le suivi.</p>';
+  <div class="btns"><button class="go" data-a="bal">Indiquer ce que j’ai aujourd’hui</button><button data-a="save">Noter un versement</button></div>`;
+  if(!pots.length)return h+'<p class="soft">Indiquez vos livrets et leur solde pour commencer.</p>';
   h+=`<h2>Évolution</h2><p id="read" aria-live="polite"></p><div class="plot"><svg id="curve" tabindex="0" role="img" aria-label="Courbe du total de l’épargne, mois par mois"></svg></div>
   <small>Trait plein : ce que vous avez noté. Pointillés : ce qui est prévu. Glissez le doigt sur la courbe pour lire chaque mois.</small>
   <h2>Par support</h2>`;
   const v=pots.map(p=>[p,saved(n,false,p),end&&end>=n?saved(end,true,p):null]),max=Math.max(1,...v.map(q=>q[1]));
   h+=v.map(([p,a,f],i)=>`<button class="row" data-a="pot" data-v="${i}"><span>${esc(p)}<small>${f!=null&&f!==a?eur(f)+' prévus fin '+mName(end):'Toucher pour le détail'}</small><span class="track" style="margin-top:6px"><i style="width:${Math.max(0,a)/max*100}%"></i></span></span><b class="${a<0?'neg':''}">${eur(a)}</b></button>`).join('')
-  +(S.start.length?'':`<div class="tip">Le total part de zéro. Pour voir votre épargne complète, touchez un support et indiquez son solde de départ. C’est facultatif, et ce montant ne quitte pas votre téléphone.</div>`);
+  +'<button class="txt" data-a="addpot">Ajouter un livret ou une cagnotte</button>';
   const top=Math.max(1,...ms.map(m=>Math.max(val(m),goal(m))))*1.02;
   return h+`<div class="nav" style="margin-top:34px"><button data-a="go" data-v="-12" aria-label="Année précédente">‹</button><h1>Versements ${y}</h1><button data-a="go" data-v="12" aria-label="Année suivante">›</button></div>`
-  +(ms.length?`<p><small>Trait rose : votre repère de ${esc(String(S.pct).replace('.',','))} % du revenu, une indication et pas une obligation.</small></p>`+ms.map(m=>`<div class="sv"><span>${cap(NAMES[+m.slice(5)-1])}</span><span class="track"><i style="width:${val(m)/top*100}%"></i><u style="left:${goal(m)/top*100}%"></u></span><b>${eur(val(m))}<small style="display:block;font-weight:400">${done(m)?eur(done(m))+' versés':'prévus'}</small></b></div>`).join(''):'<p class="soft">Aucun mois préparé pour cette année.</p>');
+  +(ms.length?`<p><small>Trait rose : votre repère de ${esc(String(S.pct).replace('.',','))} % du revenu, une indication et pas une obligation. Touchez un mois pour changer ce que vous prévoyez.</small></p>`+ms.map(m=>`<button class="sv" data-a="plansave" data-v="${m}"><span>${cap(NAMES[+m.slice(5)-1])}</span><span class="track"><i style="width:${val(m)/top*100}%"></i><u style="left:${goal(m)/top*100}%"></u></span><b>${eur(val(m))}<small style="display:block;font-weight:400">${done(m)?eur(done(m))+' versés':'prévus'}</small></b></button>`).join(''):'<p class="soft">Aucun mois préparé pour cette année.</p>');
 },
 reglages(){
   return `<h1>Réglages</h1>
@@ -322,17 +335,20 @@ const A={
   go(v){ui.m=shift(ui.m,+v);draw()},
   close,
   undo(){if(prev!==null){S=JSON.parse(prev);prev=null;store();draw();toast('Annulé')}},
-  start(){sheet('Pour commencer',F('sal','Salaire net mensuel','',{money:1,ph:'2 000'})+F('pct','Repère d’épargne, en % du salaire','20',{money:1}),()=>{const s=money('sal'),p=money('pct',1);commit(()=>{S={app:'mon-budget',v:3,salary:s,pct:p,saved:'',months:{},usual:[],envs:[],start:[],outs:[]}},'C’est prêt');close()},{ok:'Commencer'})},
+  start(){sheet('Pour commencer',F('sal','Salaire net mensuel','',{money:1,ph:'2 000'})+F('pct','Repère d’épargne, en % du salaire','20',{money:1}),()=>{const s=money('sal'),p=money('pct',1);commit(()=>{S={app:'mon-budget',v:4,salary:s,pct:p,saved:'',months:{},usual:[],envs:[],start:[],outs:[]}},'C’est prêt');close()},{ok:'Commencer'})},
   demo(){const n=nowM(),L=(name,kind,plan,sp)=>({id:uid(),name,kind,plan,ops:sp?[{id:uid(),amount:sp,date:today(),note:''}]:[]});
     const us=[['Loyer','fixe',620],['Téléphone','fixe',15],['Courses','vie',220],['Sorties','vie',120],['Livret A','epargne',150]];
-    const mk=(a,b)=>({income:1800,lines:us.map((u,i)=>L(...u,i===2?a:i===0?b:0))});
-    commit(()=>{S={app:'mon-budget',v:3,salary:1800,pct:15,saved:'',start:[{id:uid(),name:'Livret A',amount:900}],outs:[],usual:us.map(u=>({id:uid(),name:u[0],kind:u[1],plan:u[2],every:1,start:''})),months:{[n]:mk(84.5,620),[shift(n,1)]:mk(0,0)},envs:[{id:uid(),name:'Électricité',deps:[{id:uid(),amount:120,from:'reserve'},{id:uid(),amount:60,from:n}],bills:[{id:uid(),month:shift(n,2),est:300,paid:null}]},{id:uid(),name:'Voiture',deps:[],bills:[{id:uid(),month:n,est:80,paid:null}]}]}},'Exemple chargé, chiffres inventés')},
+    const mk=(a,b)=>({income:1800,extra:a?[{id:uid(),name:'Prime',amount:150}]:[],lines:us.map((u,i)=>L(...u,i===2?a:i===0?b:0))});
+    commit(()=>{S={app:'mon-budget',v:4,salary:1800,pct:15,saved:'',start:[{id:uid(),name:'Livret A',amount:900}],outs:[],usual:us.map(u=>({id:uid(),name:u[0],kind:u[1],plan:u[2],every:1,start:''})),months:{[n]:mk(84.5,620),[shift(n,1)]:mk(0,0)},envs:[{id:uid(),name:'Électricité',deps:[{id:uid(),amount:120,from:'reserve'},{id:uid(),amount:60,from:n}],bills:[{id:uid(),month:shift(n,2),est:300,paid:null}]},{id:uid(),name:'Voiture',deps:[],bills:[{id:uid(),month:n,est:80,paid:null}]}]}},'Exemple chargé, chiffres inventés')},
   mk(v){const m=ui.m;commit(()=>{let l=[];
     if(v==='copy')l=S.months[shift(m,-1)].lines.map(x=>({...x,id:uid(),ops:[]}));
     if(v==='usual')l=S.usual.filter(u=>u.every===1||!u.start||(idx(m)>=idx(u.start)&&(idx(m)-idx(u.start))%u.every===0)).map(u=>({id:uid(),name:u.name,kind:u.kind,plan:u.plan,ops:[]}));
-    S.months[m]={income:S.salary,lines:l}},cap(mName(m))+' créé')},
+    S.months[m]={income:S.salary,extra:[],lines:l}},cap(mName(m))+' créé')},
   delmonth(){const m=ui.m;commit(()=>{delete S.months[m];for(const e of S.envs)e.deps=e.deps.filter(a=>a.from!==m)},cap(mName(m))+' supprimé')},
-  income(){sheet('Revenu de '+mName(ui.m),F('inc','Montant net',amt(S.months[ui.m].income),{money:1}),()=>{const n=money('inc',1);commit(()=>S.months[ui.m].income=n,'Revenu modifié');close()})},
+  income(){sheet('Salaire de '+mName(ui.m),F('inc','Montant net',amt(S.months[ui.m].income),{money:1}),()=>{const n=money('inc',1);commit(()=>S.months[ui.m].income=n,'Salaire modifié');close()})},
+  extra(id){const M=S.months[ui.m],x=M.extra.find(q=>q.id===id);sheet(x?x.name:'Autre rentrée d’argent',F('name','Nom',x?.name,{ph:'Prime, remboursement, cadeau…'})+F('amount','Montant',amt(x?.amount),{money:1}),()=>{const v={name:name(),amount:money('amount')};commit(()=>x?Object.assign(x,v):M.extra.push({id:uid(),...v}),eur(v.amount)+' ajoutés au mois');close()},x?{extra:`<button type="button" class="bad" data-a="delextra" data-v="${esc(id)}">Supprimer</button>`}:{})},
+  delextra(id){commit(()=>del(S.months[ui.m].extra,id),'Rentrée supprimée');close()},
+  paid(id){const l=lineOf(id),d=nowM()===ui.m?today():ui.m+'-01';commit(()=>l.ops.push({id:uid(),amount:l.plan,date:d,note:''}),l.name+' : '+eur(l.plan)+(l.kind==='epargne'?' versés':' payés'))},
   addline(k){sheet('Nouvelle ligne',F('name','Nom')+F('plan','Montant prévu','',{money:1})+F('kind','Catégorie',k,{opts:kindOpts}),()=>{const l={id:uid(),name:name(),kind:val('kind'),plan:money('plan',1),ops:[]};commit(()=>S.months[ui.m].lines.push(l),'Ligne ajoutée');close()})},
   line(id){const l=lineOf(id);sheet(l.name,F('name','Nom',l.name)+F('plan','Montant prévu ce mois',amt(l.plan),{money:1})+F('kind','Catégorie',l.kind,{opts:kindOpts})
     +(l.ops.length?'<label>'+(l.kind==='epargne'?'Versements':'Dépenses')+' notés</label>'+l.ops.map(o=>`<div class="row"><span>${eur(o.amount)}<small>${esc(o.date.split('-').reverse().join('/'))}${o.note?', '+esc(o.note):''}</small></span><button type="button" class="txt" data-a="delop" data-v="${esc(id+'|'+o.id)}">Supprimer</button></div>`).join(''):'')
@@ -340,19 +356,26 @@ const A={
     ()=>{const n=name(),p=money('plan',1),k=val('kind');commit(()=>Object.assign(l,{name:n,plan:p,kind:k}),'Ligne modifiée');close()},{extra:`<button type="button" class="bad" data-a="delline" data-v="${esc(id)}">Supprimer</button>`})},
   delline(id){commit(()=>del(S.months[ui.m].lines,id),'Ligne supprimée');close()},
   delop(v){const [l,o]=v.split('|');commit(()=>del(lineOf(l).ops,o),'Opération supprimée');close()},
-  save(){const n=nowM(),has=m=>S.months[m]?.lines.some(l=>l.kind==='epargne'),m=has(n)?n:Object.keys(S.months).sort().find(m=>m>n&&has(m))||Object.keys(S.months).sort().reverse().find(has);
-    if(!m)return toast('Préparez d’abord un mois avec une ligne d’épargne.');ui.m=m;draw();A.spend(S.months[m].lines.find(l=>l.kind==='epargne').id)},
-  pot(i){const p=potNames()[+i],s=S.start.find(x=>x.name===p),outs=S.outs.filter(x=>x.name===p),ops=saves().filter(x=>x.l.name===p).flatMap(x=>x.l.ops).sort((a,b)=>a.date<b.date?1:-1);
-    const f=o=>esc(o.date.split('-').reverse().join('/'))+(o.note?', '+esc(o.note):'');
-    sheet(p,F('name','Nom',p)+F('start','Solde de départ (facultatif)',amt(s?.amount),{money:1})+'<p><small>Le solde avant les versements notés ici. Il reste sur ce téléphone.</small></p>'
-    +(outs.length?'<label>Retraits</label>'+outs.map(o=>`<div class="row"><span>− ${eur(o.amount)}<small>${f(o)}</small></span><button type="button" class="txt" data-a="delout" data-v="${esc(o.id)}">Supprimer</button></div>`).join(''):'')
-    +(ops.length?'<label>Versements</label>'+ops.slice(0,24).map(o=>`<div class="row"><span>+ ${eur(o.amount)}<small>${f(o)}</small></span></div>`).join(''):'')
+  save(){const ps=potNames();if(!ps.length)return A.addpot();
+    sheet('Noter un versement',F('amount','Montant','',{money:1})+F('pot','Sur',ps[0],{opts:ps.map(x=>[x,x])})+F('date','Date',today(),{type:'date'}),()=>{const a=money('amount'),p=val('pot'),d=val('date')||today(),M=S.months[d.slice(0,7)];
+      commit(()=>{if(!M)return S.outs.push({id:uid(),name:p,amount:-a,date:d,note:'Versement'});
+        let l=M.lines.find(l=>l.kind==='epargne'&&l.name===p);if(!l)M.lines.push(l={id:uid(),name:p,kind:'epargne',plan:0,ops:[]});l.ops.push({id:uid(),amount:a,date:d,note:''})},eur(a)+' versés sur '+p);close()});$('f-amount').focus()},
+  bal(){const ps=potNames();if(!ps.length)return A.addpot();
+    sheet('Ce que j’ai aujourd’hui','<p class="soft">Écrivez le solde actuel de chaque support. Ces montants restent sur ce téléphone.</p>'+ps.map((p,i)=>F('b'+i,esc(p),amt(saved(nowM(),false,p)),{money:1,ph:'0'})).join('')+'<button type="button" class="txt" data-a="addpot">Ajouter un livret ou une cagnotte</button>',
+    ()=>{const v=ps.map((p,i)=>money('b'+i,1));commit(()=>ps.forEach((p,i)=>setBal(p,v[i])),'Soldes enregistrés');close()})},
+  addpot(){sheet('Nouveau support d’épargne',F('name','Nom','',{ph:'Livret A, LEP…'})+F('start','Solde aujourd’hui','',{money:1}),()=>{const x=name(),a=money('start',1);if(potNames().includes(x))die('Un support porte déjà ce nom.');commit(()=>S.start.push({id:uid(),name:x,amount:a,date:today()}),x+' ajouté');close()})},
+  plansave(m){const L=S.months[m].lines.filter(l=>l.kind==='epargne');sheet('Épargne prévue en '+mName(m),(L.length?'':'<p class="soft">Aucune ligne d’épargne dans ce mois.</p>')+L.map((l,i)=>F('l'+i,esc(l.name),amt(l.plan),{money:1,ph:'0'})).join('')+`<p><small>Disponible ce mois-là avec les montants actuels : ${eur(calc(m).left)}.</small></p>`,()=>{const v=L.map((l,i)=>money('l'+i,1));commit(()=>L.forEach((l,i)=>l.plan=v[i]),'Épargne de '+mName(m)+' modifiée');close()})},
+  pot(i){const p=potNames()[+i],own=!saves().some(x=>x.l.name===p);
+    const mv=[...S.outs.filter(x=>x.name===p).map(o=>({...o,amount:-o.amount})),...saves().filter(x=>x.l.name===p).flatMap(x=>x.l.ops)].sort((a,b)=>a.date<b.date?1:-1);
+    sheet(p,F('name','Nom',p)+F('start','Solde aujourd’hui',amt(saved(nowM(),false,p)),{money:1,ph:'0'})
+    +(mv.length?'<label>Mouvements</label>'+mv.slice(0,36).map(o=>`<div class="row"><span>${o.amount<0?'−':'+'} ${eur(Math.abs(o.amount))}<small>${esc(o.date.split('-').reverse().join('/'))}${o.note?', '+esc(o.note):''}</small></span><button type="button" class="txt" data-a="delmv" data-v="${esc(o.id)}">Supprimer</button></div>`).join(''):'')
     +`<button type="button" class="txt" data-a="out" data-v="${esc(i)}">Noter un retrait</button>`,
     ()=>{const x=name(),a=money('start',1);if(x!==p&&potNames().includes(x))die('Un support porte déjà ce nom.');
-      commit(()=>{S.start=S.start.filter(q=>q.name!==p);if(a)S.start.push({id:uid(),name:p,amount:a});
-        for(const q of [...S.start,...S.outs,...saves().map(q=>q.l),...S.usual.filter(u=>u.kind==='epargne')])if(q.name===p)q.name=x},'Support enregistré');close()})},
+      commit(()=>{setBal(p,a);for(const q of [...S.start,...S.outs,...saves().map(q=>q.l),...S.usual.filter(u=>u.kind==='epargne')])if(q.name===p)q.name=x},'Support enregistré');close()},
+    own?{extra:`<button type="button" class="bad" data-a="delpot" data-v="${esc(i)}">Supprimer</button>`}:{})},
+  delpot(i){const p=potNames()[+i];commit(()=>{S.start=S.start.filter(x=>x.name!==p);S.outs=S.outs.filter(x=>x.name!==p)},p+' supprimé');close()},
   out(i){const p=potNames()[+i];sheet('Retrait : '+p,F('amount','Montant','',{money:1})+F('date','Date',today(),{type:'date'})+F('note','Note (facultatif)')+'<p><small>Le retrait réduit cette épargne. Il ne change pas le budget du mois.</small></p>',()=>{const o={id:uid(),name:p,amount:money('amount'),date:val('date')||today(),note:val('note')};commit(()=>S.outs.push(o),'Retrait noté');close()});$('f-amount').focus()},
-  delout(id){commit(()=>del(S.outs,id),'Retrait supprimé');close()},
+  delmv(id){commit(()=>{del(S.outs,id);for(const x of saves())del(x.l.ops,id)},'Mouvement supprimé');close()},
   spend(id){const L=S.months[ui.m].lines,l=id&&lineOf(id);
     const d=today().slice(0,7)===ui.m?today():ui.m+'-01';
     sheet('Noter une opération',F('amount','Montant',l&&!l.ops.length&&l.kind!=='vie'?amt(l.plan):'',{money:1})+F('line','Ligne du budget',id||(L.find(x=>x.kind==='vie')||L[0]).id,{opts:L.map(x=>[x.id,x.name])})+F('date','Date',d,{type:'date'})+F('note','Note (facultatif)'),
